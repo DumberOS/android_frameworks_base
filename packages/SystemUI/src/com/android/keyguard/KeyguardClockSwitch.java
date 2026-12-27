@@ -109,6 +109,7 @@ public class KeyguardClockSwitch extends RelativeLayout {
     private int mSmartspaceTop = -1;
 
     private KeyguardStatusAreaView mStatusArea;
+    private View mDpadUnlock;
     private int mSmartspaceTopOffset;
     private float mWeatherClockSmartspaceScaling = 1f;
     private int mWeatherClockSmartspaceTranslateX = 0;
@@ -210,6 +211,7 @@ public class KeyguardClockSwitch extends RelativeLayout {
             mSmallClockFrame = findViewById(R.id.lockscreen_clock_view);
             mLargeClockFrame = findViewById(R.id.lockscreen_clock_view_large);
             mStatusArea = findViewById(R.id.keyguard_status_area);
+            mDpadUnlock = findViewById(R.id.keyguard_dpad_unlock);
         } else {
             removeView(findViewById(R.id.lockscreen_clock_view));
             removeView(findViewById(R.id.lockscreen_clock_view_large));
@@ -339,6 +341,11 @@ public class KeyguardClockSwitch extends RelativeLayout {
             if (indexOfChild(in) == -1) addView(in, 0);
             statusAreaYTranslation = mSmallClockFrame.getTop() - mStatusArea.getTop()
                     + mSmartspaceTopOffset;
+            // The large clock is centered independently of the status area. Keep the date
+            // and Unlock above it, including during the transition from the compact clock.
+            if (mDpadUnlock != null && mDpadUnlock.getVisibility() != GONE) {
+                statusAreaYTranslation -= mDpadUnlock.getMeasuredHeight();
+            }
             // TODO: Load from clock config when less risky
             if (mClock != null
                     && mClock.getLargeClock().getConfig().getHasCustomWeatherDataDisplay()) {

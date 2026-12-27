@@ -386,6 +386,21 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
      */
     protected void onDismissChildWithAnimationFinished() {}
 
+    /** A physical key supplies intent and direction instead of a touch gesture. */
+    public boolean dismissChildFromKey(View view, boolean right) {
+        if (isSwiping() || mDismissPendingMap.containsKey(view) || getTranslation(view) != 0f
+                || mFalsingManager.isUnlockingDisabled()
+                || !mCallback.canChildBeDismissedInDirection(view, right)) {
+            return false;
+        }
+        // A signed velocity above the swipe threshold gives the physical direction even in
+        // RTL. Use the same duration as a normal dismissal starting from rest.
+        float speed = Math.max(getEscapeVelocity() + 1f,
+                getTotalTranslationLength(view) * 1000f / DEFAULT_ESCAPE_ANIMATION_DURATION);
+        dismissChild(view, right ? speed : -speed, true /* useAccelerateInterpolator */);
+        return true;
+    }
+
     /**
      * @param view The view to be dismissed
      * @param velocity The desired pixels/second speed at which the view should move

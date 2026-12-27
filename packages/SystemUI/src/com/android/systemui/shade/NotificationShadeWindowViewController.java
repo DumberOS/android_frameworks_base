@@ -109,6 +109,7 @@ public class NotificationShadeWindowViewController implements Dumpable {
     private final boolean mIsTrackpadCommonEnabled;
     private final FeatureFlagsClassic mFeatureFlagsClassic;
     private final SysUIKeyEventHandler mSysUIKeyEventHandler;
+    private final KeyguardNotificationDpadController mNotificationDpad;
     private final PrimaryBouncerInteractor mPrimaryBouncerInteractor;
     private final AlternateBouncerInteractor mAlternateBouncerInteractor;
     private final QuickSettingsController mQuickSettingsController;
@@ -192,7 +193,9 @@ public class NotificationShadeWindowViewController implements Dumpable {
             Lazy<JavaAdapter> javaAdapter,
             Lazy<AlternateBouncerDependencies> alternateBouncerDependencies,
             BouncerViewBinder bouncerViewBinder,
-            QQSGestureListener qqsGestureListener) {
+            QQSGestureListener qqsGestureListener,
+            KeyguardNotificationDpadController notificationDpad) {
+        mNotificationDpad = notificationDpad;
         mLockscreenShadeTransitionController = transitionController;
         mFalsingCollector = falsingCollector;
         mStatusBarStateController = statusBarStateController;
@@ -289,6 +292,7 @@ public class NotificationShadeWindowViewController implements Dumpable {
     /** Inflates the {@link R.layout#status_bar_expanded} layout and sets it up. */
     public void setupExpandedStatusBar() {
         mStackScrollLayout = mView.findViewById(R.id.notification_stack_scroller);
+        mNotificationDpad.bind(mView, mStackScrollLayout);
         mPulsingWakeupGestureHandler = new GestureDetector(mView.getContext(),
                 mPulsingGestureListener);
         mQQSGestureHandler = new GestureDetector(mView.getContext(),
@@ -325,7 +329,8 @@ public class NotificationShadeWindowViewController implements Dumpable {
 
                 if (isDown) {
                     mTouchActive = true;
-                    mTouchCancelled = false;
+                    // Dismiss details without sending the gesture to the row underneath.
+                    mTouchCancelled = mNotificationDpad.onTouchDown();
                     mDownEvent = ev;
                     if (migrateClocksToBlueprint()) {
                         mService.userActivity();
@@ -584,6 +589,11 @@ public class NotificationShadeWindowViewController implements Dumpable {
             @Override
             public boolean interceptMediaKey(KeyEvent event) {
                 return mSysUIKeyEventHandler.interceptMediaKey(event);
+            }
+
+            @Override
+            public boolean interceptNotificationKey(KeyEvent event) {
+                return mNotificationDpad.interceptKey(event);
             }
 
             @Override

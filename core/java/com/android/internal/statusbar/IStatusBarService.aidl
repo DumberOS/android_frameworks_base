@@ -236,4 +236,7 @@ interface IStatusBarService
      * Starts the default assistant app.
      */
     void startAssist(in Bundle args);
+
+    /** Continue lock-screen navigation at the first notification outside the visible stack. */
+    void showQuickSettingsOverlayFromKeyguard(in String[] visibleKeys);
 }

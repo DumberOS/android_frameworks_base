@@ -56,6 +56,15 @@
                android:layout_width="match_parent"
                android:layout_height="wrap_content" />
 
+      <!-- The existing LockIconView moves here on phones without an in-display sensor. -->
+      <FrameLayout
+          android:id="@+id/keyguard_dpad_unlock"
+          android:visibility="gone"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:layout_gravity="center_horizontal"
+          android:layout_marginTop="4dp" />
+
       <com.android.systemui.statusbar.phone.NotificationIconContainer
           android:id="@+id/left_aligned_notification_icon_container"
           android:layout_width="match_parent"

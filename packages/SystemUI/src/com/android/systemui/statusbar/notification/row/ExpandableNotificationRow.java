@@ -3010,6 +3010,18 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         return mSensitive && mHideSensitiveForIntrinsicHeight;
     }
 
+    /** Never copy private text or action labels while a row is redacted or changing layouts. */
+    public boolean canShowDpadContent() {
+        return !mShowingPublic && !mSensitive && !mEntry.isSensitive();
+    }
+
+    /** Ask the normal locked-shade presenter to handle a redacted notification's expander. */
+    public void requestPublicNotificationExpansion() {
+        if (mShowPublicExpander && mEntry.isSensitive()) {
+            mOnExpandClickListener.onExpandClicked(mEntry, this, true);
+        }
+    }
+
     public void makeActionsVisibile() {
         setUserExpanded(true, true);
         if (isChildInGroup()) {

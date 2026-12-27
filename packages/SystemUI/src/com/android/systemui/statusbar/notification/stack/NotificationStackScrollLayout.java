@@ -809,6 +809,12 @@ public class NotificationStackScrollLayout extends ViewGroup implements Dumpable
         return mSwipeHelper;
     }
 
+    /** Dismiss a selected top-level notification through the same callbacks as a swipe. */
+    public boolean dismissNotificationFromKey(ExpandableNotificationRow row, boolean right) {
+        return !mClearAllInProgress && row.getParent() == this && !row.isDismissed()
+                && !row.isRemoved() && mSwipeHelper.dismissChildFromKey(row, right);
+    }
+
     void updateBgColor() {
         mBgColor = Utils.getColorAttr(mContext, android.R.attr.colorBackgroundFloating)
                 .getDefaultColor();

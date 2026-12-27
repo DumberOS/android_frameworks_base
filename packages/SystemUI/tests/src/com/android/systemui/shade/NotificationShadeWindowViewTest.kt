@@ -200,6 +200,7 @@ class NotificationShadeWindowViewTest : SysuiTestCase() {
                 { Mockito.mock(AlternateBouncerDependencies::class.java) },
                 mock(),
                 qqsGestureListener,
+                Mockito.mock(KeyguardNotificationDpadController::class.java),
             )
 
         controller.setupExpandedStatusBar()

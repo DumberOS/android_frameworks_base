@@ -92,6 +92,7 @@ import com.android.internal.display.BrightnessUtils;
 import com.android.internal.statusbar.IStatusBarService;
 import com.android.internal.statusbar.NotificationVisibility;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -491,6 +492,33 @@ final class QuickSettingsOverlay {
 
     boolean isShowing() {
         return mShowing;
+    }
+
+    void showFromKeyguard(String[] visibleKeys) {
+        show(MODE_NOTIFICATIONS);
+        if (!mShowing || mNotificationItems.isEmpty()) return;
+
+        // The overlay filters summaries and has its own ordering and privacy rules.
+        List<String> keys = new ArrayList<>(mNotificationItems.size());
+        for (NotificationItem item : mNotificationItems) {
+            keys.add(item.sbn.getKey());
+        }
+        mFocusedNotification = firstUnseenNotification(keys, Arrays.asList(visibleKeys));
+        updateFocus(false);
+        // The newly inflated rows have no height until the first layout pass.
+        mNotificationScrollRestore = () -> {
+            clearNotificationScrollRestore();
+            scrollFocusedItemIntoView();
+            return true;
+        };
+        mRoot.getViewTreeObserver().addOnPreDrawListener(mNotificationScrollRestore);
+    }
+
+    static int firstUnseenNotification(List<String> overlayKeys, List<String> visibleKeys) {
+        for (int i = 0; i < overlayKeys.size(); i++) {
+            if (!visibleKeys.contains(overlayKeys.get(i))) return i;
+        }
+        return 0;
     }
 
     void show(int mode) {

@@ -17,6 +17,7 @@
 package com.android.keyguard;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -33,6 +34,7 @@ import android.widget.ImageView;
 
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.android.internal.graphics.ColorUtils;
 import com.android.settingslib.Utils;
@@ -63,6 +65,8 @@ public class LockIconView extends FrameLayout implements Dumpable {
 
     private ImageView mLockIcon;
     private ImageView mBgView;
+    @Nullable private FrameLayout mPanel;
+    private int mPanelIndex;
 
     private int mLockIconColor;
     private boolean mUseBackground = false;
@@ -83,7 +87,10 @@ public class LockIconView extends FrameLayout implements Dumpable {
     }
 
     void updateColorAndBackgroundVisibility() {
-        if (mUseBackground && mLockIcon.getDrawable() != null) {
+        if (isDpadUnlock()) {
+            mLockIconColor = Color.WHITE;
+            mBgView.setVisibility(View.GONE);
+        } else if (mUseBackground && mLockIcon.getDrawable() != null) {
             mLockIconColor = ColorUtils.blendARGB(
                     Utils.getColorAttrDefaultColor(getContext(), android.R.attr.textColorPrimary),
                     Color.WHITE,
@@ -102,6 +109,48 @@ public class LockIconView extends FrameLayout implements Dumpable {
         }
 
         mLockIcon.setImageTintList(ColorStateList.valueOf(mLockIconColor));
+    }
+
+    boolean isDpadUnlock() {
+        return mPanel != null;
+    }
+
+    /** Keep one icon and its controller, including across clock reinflation and sensor discovery. */
+    void setDpadContainer(@Nullable FrameLayout container) {
+        // KeyguardViewConfigurator can initially bind an unattached placeholder.
+        if (!(getParent() instanceof FrameLayout parent)) return;
+        if (container != null && parent != container) {
+            if (!isDpadUnlock()) {
+                mPanel = parent;
+                mPanelIndex = parent.indexOfChild(this);
+                setSelected(true);
+            }
+            parent.removeView(this);
+            container.addView(this, new LayoutParams(MATCH_PARENT, MATCH_PARENT));
+            container.setVisibility(VISIBLE);
+            setBackgroundResource(R.drawable.keyguard_dpad_button);
+            setDefaultFocusHighlightEnabled(false);
+            setFocusedByDefault(true);
+        } else if (container == null && isDpadUnlock()) {
+            parent.removeView(this);
+            parent.setVisibility(GONE);
+            FrameLayout panel = mPanel;
+            mPanel = null;
+            setBackground(null);
+            setDefaultFocusHighlightEnabled(true);
+            setFocusedByDefault(false);
+            setSelected(false);
+            panel.addView(this, Math.min(mPanelIndex, panel.getChildCount()),
+                    new LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
+        }
+        if (isDpadUnlock()) {
+            // The fingerprint padding is in physical pixels and can exceed half the button.
+            mLockIconPadding = getResources().getDimensionPixelSize(
+                    R.dimen.keyguard_dpad_lock_padding);
+            mLockIcon.setPadding(mLockIconPadding, mLockIconPadding,
+                    mLockIconPadding, mLockIconPadding);
+        }
+        updateColorAndBackgroundVisibility();
     }
 
     /**

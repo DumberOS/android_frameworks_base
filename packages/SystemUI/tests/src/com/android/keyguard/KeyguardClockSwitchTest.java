@@ -210,6 +210,52 @@ public class KeyguardClockSwitchTest extends SysuiTestCase {
     }
 
     @Test
+    public void lockIconFitsUnlockSlotAndReturnsToPanelForFingerprintSensor() {
+        FrameLayout panel = new FrameLayout(getContext());
+        LockIconView icon = new LockIconView(getContext(), null);
+        panel.addView(icon);
+        icon.updateIcon(LockIconView.ICON_LOCK, false);
+        FrameLayout slot = mKeyguardClockSwitch.requireViewById(R.id.keyguard_dpad_unlock);
+        icon.setDpadContainer(slot);
+
+        assertThat(panel.getChildCount()).isEqualTo(0);
+        assertThat(slot.getVisibility()).isEqualTo(VISIBLE);
+        assertThat(slot.getChildAt(0)).isSameInstanceAs(icon);
+        assertThat(icon.isSelected()).isTrue();
+        assertThat(icon.isFocusedByDefault()).isTrue();
+        assertThat(icon.getLockIcon().getDrawable().getCurrent().getIntrinsicWidth())
+                .isGreaterThan(0);
+        assertThat(slot.getLayoutParams().width).isGreaterThan(
+                icon.getLockIcon().getPaddingLeft() + icon.getLockIcon().getPaddingRight());
+
+        FrameLayout replacement = new FrameLayout(getContext());
+        icon.setDpadContainer(replacement);
+        assertThat(slot.getChildCount()).isEqualTo(0);
+        assertThat(replacement.getChildAt(0)).isSameInstanceAs(icon);
+        icon.setDpadContainer(null);
+        assertThat(replacement.getVisibility()).isEqualTo(View.GONE);
+        assertThat(panel.getChildAt(0)).isSameInstanceAs(icon);
+        assertThat(icon.isSelected()).isFalse();
+    }
+
+    @Test
+    public void unlockReservesItsHeightAboveLargeClockOnly() {
+        View unlock = mKeyguardClockSwitch.requireViewById(R.id.keyguard_dpad_unlock);
+        mKeyguardClockSwitch.switchToClock(LARGE, false);
+        float withoutUnlock = mStatusArea.getTranslationY();
+        mKeyguardClockSwitch.switchToClock(SMALL, false);
+
+        unlock.setVisibility(VISIBLE);
+        unlock.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(52, View.MeasureSpec.EXACTLY));
+        mKeyguardClockSwitch.switchToClock(LARGE, false);
+        assertThat(mStatusArea.getTranslationY()).isEqualTo(withoutUnlock - 52f);
+
+        mKeyguardClockSwitch.switchToClock(SMALL, false);
+        assertThat(mStatusArea.getTranslationY()).isEqualTo(0f);
+    }
+
+    @Test
     public void switchingToSmallClockWithAnimation_makesBigClockDisappear() {
         mKeyguardClockSwitch.switchToClock(SMALL, /* animate */ true);
 

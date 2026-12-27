@@ -47,6 +47,7 @@ import com.android.systemui.statusbar.StatusBarState;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 
 @SmallTest
 @RunWith(AndroidTestingRunner.class)
@@ -57,6 +58,21 @@ public class LockIconViewControllerTest extends LockIconViewControllerBaseTest {
     public void setUp() throws Exception {
         super.setUp();
         when(mLockIconView.isAttachedToWindow()).thenReturn(true);
+    }
+
+    @Test
+    public void dpadLockIconClickUsesKeyguardWithAccessibilityEnabled() {
+        setupShowLockIcon();
+        when(mAccessibilityManager.isEnabled()).thenReturn(true);
+        when(mLockIconView.isDpadUnlock()).thenReturn(true);
+        init(/* useMigrationFlag= */false);
+
+        ArgumentCaptor<View.OnClickListener> listener =
+                ArgumentCaptor.forClass(View.OnClickListener.class);
+        verify(mLockIconView).setFocusable(true);
+        verify(mLockIconView).setOnClickListener(listener.capture());
+        listener.getValue().onClick(mLockIconView);
+        verify(mKeyguardViewController).showPrimaryBouncer(true);
     }
 
     @Test

@@ -1132,9 +1132,10 @@ public interface WindowManagerPolicy extends WindowManagerPolicyConstants {
 
     /**
      * Show the DumbDroid quick settings overlay.
+     * @param visibleKeys notification keys shown on keyguard, or null for a regular launch
      * @hide
      */
-    default void showQuickSettingsOverlay() {}
+    default void showQuickSettingsOverlay(String[] visibleKeys) {}
 
     /**
      * Show the global actions dialog.

@@ -20,6 +20,9 @@
     <!-- Name of the status bar as seen in the applications info settings page. [CHAR LIMIT=12] -->
     <string name="app_label">System UI</string>
 
+    <!-- Open the selected lock-screen notification. -->
+    <string name="keyguard_notification_open">Open</string>
+
     <!-- Content description for the status bar icon shown while calls are available over Wi-Fi. -->
     <string name="accessibility_status_bar_vowifi">Wi-Fi calling active</string>
 

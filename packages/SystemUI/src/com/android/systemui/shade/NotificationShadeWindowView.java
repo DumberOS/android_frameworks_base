@@ -81,7 +81,8 @@ public class NotificationShadeWindowView extends WindowRootView {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (mInteractionEventHandler.interceptMediaKey(event)) {
+        if (mInteractionEventHandler.interceptMediaKey(event)
+                || mInteractionEventHandler.interceptNotificationKey(event)) {
             return true;
         }
 
@@ -297,6 +298,8 @@ public class NotificationShadeWindowView extends WindowRootView {
         void didNotHandleTouchEvent(MotionEvent ev);
 
         boolean interceptMediaKey(KeyEvent event);
+
+        boolean interceptNotificationKey(KeyEvent event);
 
         boolean dispatchKeyEvent(KeyEvent event);
 

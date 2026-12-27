@@ -122,6 +122,7 @@ import com.android.server.wm.ActivityTaskManagerInternal;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -917,10 +918,21 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     @Override
     public void showQuickSettingsOverlay() {
         enforceExpandStatusBar();
+        showNotificationOverlay(null);
+    }
 
+    @Override
+    public void showQuickSettingsOverlayFromKeyguard(String[] visibleKeys) {
+        enforceStatusBarService();
+        if (!isDisable2FlagSet(DISABLE2_NOTIFICATION_SHADE)) {
+            showNotificationOverlay(Objects.requireNonNull(visibleKeys));
+        }
+    }
+
+    private void showNotificationOverlay(String[] visibleKeys) {
         WindowManagerPolicy policy = LocalServices.getService(WindowManagerPolicy.class);
         if (policy != null) {
-            policy.showQuickSettingsOverlay();
+            policy.showQuickSettingsOverlay(visibleKeys);
         }
     }
 

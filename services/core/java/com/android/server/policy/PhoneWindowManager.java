@@ -2363,13 +2363,21 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     }
 
     @Override
-    public void showQuickSettingsOverlay() {
+    public void showQuickSettingsOverlay(String[] visibleKeys) {
         mHandler.post(() -> {
+            if (visibleKeys != null && (!mDefaultDisplayPolicy.isAwake()
+                    || !isKeyguardShowingAndNotOccluded())) {
+                return;
+            }
             if (mQuickSettingsOverlay == null) {
                 mQuickSettingsOverlay = new QuickSettingsOverlay(mContext);
             }
             if (!mQuickSettingsOverlay.isShowing()) {
-                mQuickSettingsOverlay.handleMenuPressed();
+                if (visibleKeys == null) {
+                    mQuickSettingsOverlay.handleMenuPressed();
+                } else {
+                    mQuickSettingsOverlay.showFromKeyguard(visibleKeys);
+                }
             }
         });
     }

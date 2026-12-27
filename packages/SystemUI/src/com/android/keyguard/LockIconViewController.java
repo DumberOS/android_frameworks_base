@@ -48,6 +48,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -93,8 +94,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi;
 /**
  * Controls when to show the LockIcon affordance (lock/unlocked icon or circle) on lock screen.
  *
- * For devices with UDFPS, the lock icon will show at the sensor location. Else, the lock
- * icon will show a set distance from the bottom of the device.
+ * The lock icon stays over an in-display fingerprint sensor when present. Otherwise it can
+ * serve as the D-pad Unlock control in the clock area.
  */
 @SysUISingleton
 public class LockIconViewController implements Dumpable {
@@ -165,6 +166,7 @@ public class LockIconViewController implements Dumpable {
     private boolean mDownDetected;
     private final Rect mSensorTouchLocation = new Rect();
     private LockIconView mView;
+    @Nullable private FrameLayout mDpadContainer;
 
     @VisibleForTesting
     final Consumer<TransitionStep> mDozeTransitionCallback = (TransitionStep step) -> {
@@ -310,7 +312,8 @@ public class LockIconViewController implements Dumpable {
             registerCallbacks();
         }
 
-        lockIconView.setOnTouchListener((view, motionEvent) -> onTouchEvent(motionEvent));
+        lockIconView.setOnTouchListener((view, motionEvent) ->
+                !isDpadUnlock() && onTouchEvent(motionEvent));
     }
 
     private void registerCallbacks() {
@@ -336,15 +339,19 @@ public class LockIconViewController implements Dumpable {
     }
 
     private void updateAccessibility() {
-        if (mAccessibilityManager.isEnabled()) {
-            mView.setOnClickListener(mA11yClickListener);
-            mView.setFocusable(true);
-            mView.setFocusableInTouchMode(true);
+        boolean dpad = isDpadUnlock();
+        boolean focusable = dpad || mAccessibilityManager.isEnabled();
+        if (dpad) {
+            mView.setOnClickListener(v -> {
+                if (mIsKeyguardShowing && isLockScreen()) {
+                    mKeyguardViewController.showPrimaryBouncer(/* scrim */ true);
+                }
+            });
         } else {
-            mView.setOnClickListener(null);
-            mView.setFocusable(false);
-            mView.setFocusableInTouchMode(false);
+            mView.setOnClickListener(focusable ? mA11yClickListener : null);
         }
+        mView.setFocusable(focusable);
+        mView.setFocusableInTouchMode(focusable);
     }
 
     public float getTop() {
@@ -453,7 +460,24 @@ public class LockIconViewController implements Dumpable {
         updateLockIconLocation();
     }
 
+    /** Called each time the status view is inflated, including after a locale change. */
+    public void setDpadContainer(@Nullable FrameLayout container) {
+        mDpadContainer = container;
+        if (mView != null) updateLockIconLocation();
+    }
+
+    public boolean isDpadUnlock() {
+        return mView != null && mView.isDpadUnlock();
+    }
+
     private void updateLockIconLocation() {
+        if (!keyguardBottomAreaRefactor() && !DeviceEntryUdfpsRefactor.isEnabled()
+                && (mDpadContainer != null || isDpadUnlock())) {
+            boolean wasDpadUnlock = isDpadUnlock();
+            mView.setDpadContainer(mUdfpsSupported ? null : mDpadContainer);
+            if (wasDpadUnlock != isDpadUnlock()) updateAccessibility();
+            if (isDpadUnlock()) return;
+        }
         final float scaleFactor = mAuthController.getScaleFactor();
         final int scaledPadding = (int) (mDefaultPaddingPx * scaleFactor);
         if (keyguardBottomAreaRefactor()) {

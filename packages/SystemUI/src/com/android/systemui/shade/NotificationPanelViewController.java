@@ -1314,6 +1314,8 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
         } else {
             KeyguardStatusView keyguardStatusView = mView.getRootView().findViewById(
                     R.id.keyguard_status_view);
+            mLockIconViewController.setDpadContainer(
+                    keyguardStatusView.findViewById(R.id.keyguard_dpad_unlock));
             KeyguardStatusViewComponent statusViewComponent =
                     mKeyguardStatusViewComponentFactory.build(keyguardStatusView,
                             mView.getContext().getDisplay());
@@ -1863,7 +1865,8 @@ public final class NotificationPanelViewController implements ShadeSurface, Dump
                 lockIconPadding = mNotificationStackScrollLayoutController.getBottom()
                     - deviceEntryIconView.getTop();
             }
-        } else if (mLockIconViewController.getTop() != 0f) {
+        } else if (!mLockIconViewController.isDpadUnlock()
+                && mLockIconViewController.getTop() != 0f) {
             lockIconPadding = mNotificationStackScrollLayoutController.getBottom()
                     - mLockIconViewController.getTop();
         }

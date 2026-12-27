@@ -114,6 +114,39 @@ public class NotificationSwipeHelperTest extends SysuiTestCase {
     }
 
     @Test
+    public void keyDismiss_leftSlidesRowLeft() {
+        verifyKeyDismissDirection(false, -480f);
+    }
+
+    @Test
+    public void keyDismiss_rightSlidesRowRightEvenInRtl() {
+        when(mNotificationRow.getLayoutDirection()).thenReturn(View.LAYOUT_DIRECTION_RTL);
+        verifyKeyDismissDirection(true, 480f);
+    }
+
+    private void verifyKeyDismissDirection(boolean right, float target) {
+        when(mCallback.getTotalTranslationLength(mNotificationRow)).thenReturn(480f);
+        when(mCallback.canChildBeDismissed(mNotificationRow)).thenReturn(true);
+        when(mCallback.canChildBeDismissedInDirection(mNotificationRow, right))
+                .thenReturn(true);
+        doReturn(mock(Animator.class)).when(mSwipeHelper)
+                .getViewTranslationAnimator(eq(mNotificationRow), anyFloat(), any());
+
+        assertTrue(mSwipeHelper.dismissChildFromKey(mNotificationRow, right));
+        verify(mSwipeHelper).getViewTranslationAnimator(eq(mNotificationRow), eq(target), any());
+        verify(mCallback).onDismiss();
+        assertFalse(mSwipeHelper.dismissChildFromKey(mNotificationRow, right));
+    }
+
+    @Test
+    public void keyDismiss_respectsSwipePolicy() {
+        when(mCallback.canChildBeDismissedInDirection(mNotificationRow, false)).thenReturn(false);
+        assertFalse(mSwipeHelper.dismissChildFromKey(mNotificationRow, false));
+        verify(mCallback).canChildBeDismissedInDirection(mNotificationRow, false);
+        verify(mSwipeHelper, never()).dismissChild(any(), anyFloat(), anyBoolean());
+    }
+
+    @Test
     public void testSetExposedMenuView() {
         assertEquals("intialized with null exposed menu view", null,
                 mSwipeHelper.getExposedMenuView());

@@ -211,6 +211,7 @@ class NotificationShadeWindowViewControllerTest : SysuiTestCase() {
                 { mock(AlternateBouncerDependencies::class.java) },
                 mock(BouncerViewBinder::class.java),
                 qqsGestureListener,
+                mock(KeyguardNotificationDpadController::class.java),
             )
         underTest.setupExpandedStatusBar()
         underTest.setDragDownHelper(dragDownHelper)
