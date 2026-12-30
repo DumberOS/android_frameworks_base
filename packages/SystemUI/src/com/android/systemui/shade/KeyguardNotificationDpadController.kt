@@ -57,10 +57,20 @@ constructor(
     private lateinit var stack: NotificationStackScrollLayout
     private lateinit var outline: Drawable
     private var selectedKey: String? = null // null selects Unlock
+    // A row that was in the shelf and is moving up into the main stack after a dismissal.
+    private var pendingKey: String? = null
+    // A D-pad down arrived before the lock screen notification rows were attached after startup.
+    private var pendingFirstSelection = false
+    private var observingPreDraw = false
     private var highlighted: ExpandableNotificationRow? = null
     private var detail: KeyguardNotificationDetail? = null
     private val back = OnBackInvokedCallback { goBack() }
     private var backDispatcher: OnBackInvokedDispatcher? = null
+
+    private val pendingFirstSelectionTimeout = Runnable {
+        pendingFirstSelection = false
+        updatePreDrawListener()
+    }
 
     // Only observe layout while a notification is selected. Rows can move, be rebound, disappear
     // into the shelf, or become redacted without any further key events.
@@ -149,6 +159,7 @@ constructor(
         if (event.action != KeyEvent.ACTION_DOWN) return false
         if (event.repeatCount != 0) return presses[code] == event.downTime
 
+        if (code != KeyEvent.KEYCODE_DPAD_DOWN) cancelPendingFirstSelection()
         disarm()
         val down = code == KeyEvent.KEYCODE_DPAD_DOWN
         val horizontal = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
@@ -199,16 +210,55 @@ constructor(
         }
     }
 
+    private fun allRows() = buildList {
+        for (i in 0 until stack.childCount) {
+            val row = stack.getChildAt(i) as? ExpandableNotificationRow ?: continue
+            if (!row.isDismissed && !row.isRemoved) add(row)
+        }
+    }
+
+    private fun findStackRow(key: String): ExpandableNotificationRow? {
+        for (i in 0 until stack.childCount) {
+            val row = stack.getChildAt(i) as? ExpandableNotificationRow ?: continue
+            if (row.entry.key == key && !row.isDismissed && !row.isRemoved) return row
+        }
+        return null
+    }
+
     private fun dismissSelected(right: Boolean) {
         if (state.state != KEYGUARD || detail != null) return
-        val row = visibleRows().firstOrNull { it.entry.key == selectedKey } ?: return reset()
-        if (stack.dismissNotificationFromKey(row, right)) reset()
+        val rows = allRows()
+        val index = rows.indexOfFirst { it.entry.key == selectedKey }
+        if (index == -1) return reset()
+        if (stack.dismissNotificationFromKey(rows[index], right)) {
+            // Keep focus on the notification below, even if it first has to move up from the
+            // shelf into the main stack.
+            val next = rows.getOrNull(index + 1)
+            if (next == null || next.isVisibleOnKeyguard()) {
+                select(next)
+            } else {
+                selectPending(next)
+            }
+        }
     }
 
     private fun moveSelection(down: Boolean) {
         val rows = visibleRows()
         val index = rows.indexOfFirst { it.entry.key == selectedKey }
-        if (rows.isEmpty() || (index == -1 && selectedKey != null)) {
+        if (rows.isEmpty()) {
+            if (down && selectedKey == null) {
+                // Notification rows can arrive after the keyguard is already visible on boot.
+                pendingFirstSelection = true
+                window.removeCallbacks(pendingFirstSelectionTimeout)
+                window.postDelayed(
+                    pendingFirstSelectionTimeout,
+                    PENDING_FIRST_SELECTION_TIMEOUT_MS
+                )
+                updatePreDrawListener()
+            } else {
+                reset()
+            }
+        } else if (index == -1 && selectedKey != null) {
             reset()
         } else if (down && index == rows.lastIndex) {
             try {
@@ -223,41 +273,106 @@ constructor(
         }
     }
 
-    private fun select(row: ExpandableNotificationRow?) {
-        if (selectedKey == null && row != null) {
+    private fun updatePreDrawListener() {
+        val observe = selectedKey != null || pendingFirstSelection
+        if (observe == observingPreDraw) return
+        observingPreDraw = observe
+        if (observe) {
             window.viewTreeObserver.addOnPreDrawListener(preDraw)
+        } else {
+            window.viewTreeObserver.removeOnPreDrawListener(preDraw)
+        }
+    }
+
+    private fun cancelPendingFirstSelection() {
+        if (!pendingFirstSelection) return
+        pendingFirstSelection = false
+        window.removeCallbacks(pendingFirstSelectionTimeout)
+    }
+
+    private fun setSelection(row: ExpandableNotificationRow?) {
+        val key = row?.entry?.key
+        if (selectedKey == null && key != null) {
             backDispatcher = window.findOnBackInvokedDispatcher()
             backDispatcher?.registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_OVERLAY,
                 back
             )
-        } else if (selectedKey != null && row == null) {
-            window.viewTreeObserver.removeOnPreDrawListener(preDraw)
+        } else if (selectedKey != null && key == null) {
             backDispatcher?.unregisterOnBackInvokedCallback(back)
             backDispatcher = null
         }
-        selectedKey = row?.entry?.key
-        unlock()?.isSelected = row == null
+        selectedKey = key
+        unlock()?.isSelected = key == null
+        updatePreDrawListener()
+    }
+
+    private fun select(row: ExpandableNotificationRow?) {
+        cancelPendingFirstSelection()
+        pendingKey = null
+        setSelection(row)
         highlight(row)
     }
 
+    private fun selectPendingFirst(row: ExpandableNotificationRow) {
+        pendingKey = null
+        setSelection(row)
+        highlight(row)
+    }
+
+    private fun selectPending(row: ExpandableNotificationRow) {
+        cancelPendingFirstSelection()
+        pendingKey = row.entry.key
+        setSelection(row)
+        highlight(null)
+    }
+
     private fun highlight(row: ExpandableNotificationRow?) {
+        var hostChanged = false
         if (highlighted !== row) {
-            highlighted?.overlay?.remove(outline)
+            highlighted?.let { old ->
+                old.overlay?.remove(outline)
+                old.invalidate()
+            }
             highlighted = row
-            row?.overlay?.add(outline)
+            if (row != null) {
+                row.overlay?.add(outline)
+                hostChanged = true
+            }
         }
         if (row != null) {
-            outline.setBounds(
-                0,
-                row.clipTopAmount,
-                row.width,
-                row.actualHeight - row.clipBottomAmount
-            )
+            val top = row.clipTopAmount
+            val right = row.width
+            val bottom = row.actualHeight - row.clipBottomAmount
+            val bounds = outline.bounds
+            if (bounds.left != 0 || bounds.top != top || bounds.right != right
+                || bounds.bottom != bottom
+            ) {
+                outline.setBounds(0, top, right, bottom)
+                hostChanged = true
+            }
+            // Adding the first drawable to an overlay doesn't reliably redraw the host row.
+            if (hostChanged) row.invalidate()
         }
     }
 
     private fun refreshSelection() {
+        if (pendingFirstSelection) {
+            if (!canNavigate() || state.state != KEYGUARD) {
+                reset()
+            } else {
+                val rows = visibleRows()
+                if (rows.isNotEmpty()) {
+                    val row = rows.first()
+                    if (selectedKey != row.entry.key) {
+                        selectPendingFirst(row)
+                    } else {
+                        highlight(row)
+                    }
+                }
+            }
+            return
+        }
         val key = selectedKey ?: return
         val panel = detail
         if (!canNavigate()) {
@@ -265,16 +380,26 @@ constructor(
         } else if (panel != null) {
             if (state.state != SHADE_LOCKED || !panel.isCurrent()) reset(returnToKeyguard = true)
         } else if (state.state == KEYGUARD) {
-            val row = highlighted
-            if (
-                row != null &&
-                    row.parent === stack &&
-                    row.entry.key == key &&
-                    row.isVisibleOnKeyguard()
-            ) {
-                highlight(row)
+            val pending = pendingKey
+            if (pending != null) {
+                val row = findStackRow(pending)
+                if (row == null) {
+                    select(null)
+                } else if (row.isVisibleOnKeyguard()) {
+                    select(row)
+                }
             } else {
-                select(visibleRows().firstOrNull { it.entry.key == key })
+                val row = highlighted
+                if (
+                    row != null &&
+                        row.parent === stack &&
+                        row.entry.key == key &&
+                        row.isVisibleOnKeyguard()
+                ) {
+                    highlight(row)
+                } else {
+                    select(visibleRows().firstOrNull { it.entry.key == key })
+                }
             }
         } else {
             reset()
@@ -355,7 +480,12 @@ constructor(
 
     private fun reset(returnToKeyguard: Boolean = false) {
         disarm()
-        if (selectedKey == null) return
+        pendingKey = null
+        cancelPendingFirstSelection()
+        if (selectedKey == null) {
+            updatePreDrawListener()
+            return
+        }
         val wasOpen = detail != null
         detail?.hide()
         detail = null
@@ -369,6 +499,10 @@ constructor(
         ) {
             state.setState(KEYGUARD)
         }
+    }
+
+    private companion object {
+        const val PENDING_FIRST_SELECTION_TIMEOUT_MS = 5000L
     }
 }
 

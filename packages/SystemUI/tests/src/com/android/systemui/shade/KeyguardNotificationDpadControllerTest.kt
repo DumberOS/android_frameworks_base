@@ -209,12 +209,83 @@ class KeyguardNotificationDpadControllerTest : SysuiTestCase() {
     }
 
     @Test
-    fun leftDismissesFirstRowAndReturnsToUnlock() {
+    fun firstDownBeforeRowsAppearSelectsFirstOnceVisible() {
+        whenever(stack.childCount).thenReturn(0)
+        press(KEYCODE_DPAD_DOWN)
+        assertThat(unlock.isSelected).isTrue()
+
+        whenever(stack.childCount).thenReturn(1)
+        whenever(stack.getChildAt(0)).thenReturn(first)
+        window.viewTreeObserver.dispatchOnPreDraw()
+        assertThat(unlock.isSelected).isFalse()
+        assertThat(press(KEYCODE_DPAD_LEFT)).isTrue()
+        verify(stack).dismissNotificationFromKey(first, false)
+    }
+
+    @Test
+    fun firstSelectionInvalidatesRowToShowHighlight() {
+        press(KEYCODE_DPAD_DOWN)
+        verify(first).invalidate()
+    }
+
+    @Test
+    fun pendingFirstSelectionFollowsChangingFirstRow() {
+        whenever(stack.childCount).thenReturn(0)
+        press(KEYCODE_DPAD_DOWN)
+
+        whenever(stack.childCount).thenReturn(2)
+        whenever(stack.getChildAt(0)).thenReturn(last)
+        whenever(stack.getChildAt(1)).thenReturn(first)
+        window.viewTreeObserver.dispatchOnPreDraw()
+        assertThat(unlock.isSelected).isFalse()
+
+        // The transient first row was replaced while notifications were still being laid out.
+        whenever(stack.getChildAt(0)).thenReturn(first)
+        whenever(stack.getChildAt(1)).thenReturn(last)
+        window.viewTreeObserver.dispatchOnPreDraw()
+
+        whenever(stack.dismissNotificationFromKey(first, true)).thenReturn(true)
+        press(KEYCODE_DPAD_RIGHT)
+        verify(stack).dismissNotificationFromKey(first, true)
+    }
+
+    @Test
+    fun leftDismissFirstRowKeepsSelectionOnNextRow() {
         whenever(stack.dismissNotificationFromKey(first, false)).thenReturn(true)
+        whenever(stack.dismissNotificationFromKey(last, true)).thenReturn(true)
         press(KEYCODE_DPAD_DOWN)
         assertThat(press(KEYCODE_DPAD_LEFT)).isTrue()
         verify(stack).dismissNotificationFromKey(first, false)
+        assertThat(unlock.isSelected).isFalse()
+        assertThat(press(KEYCODE_DPAD_RIGHT)).isTrue()
+        verify(stack).dismissNotificationFromKey(last, true)
+    }
+
+    @Test
+    fun dismissingLastRowReturnsSelectionToUnlock() {
+        whenever(stack.childCount).thenReturn(2)
+        whenever(stack.dismissNotificationFromKey(last, true)).thenReturn(true)
+        press(KEYCODE_DPAD_DOWN)
+        press(KEYCODE_DPAD_DOWN)
+        assertThat(press(KEYCODE_DPAD_RIGHT)).isTrue()
+        verify(stack).dismissNotificationFromKey(last, true)
         assertThat(unlock.isSelected).isTrue()
+    }
+
+    @Test
+    fun dismissingRowKeepsFocusOnNotificationMovingUpFromShelf() {
+        whenever(last.isInShelf).thenReturn(true)
+        whenever(stack.dismissNotificationFromKey(first, false)).thenReturn(true)
+        whenever(stack.dismissNotificationFromKey(last, true)).thenReturn(true)
+        press(KEYCODE_DPAD_DOWN)
+        assertThat(press(KEYCODE_DPAD_LEFT)).isTrue()
+        verify(stack).dismissNotificationFromKey(first, false)
+        assertThat(unlock.isSelected).isFalse()
+
+        whenever(last.isInShelf).thenReturn(false)
+        window.viewTreeObserver.dispatchOnPreDraw()
+        assertThat(press(KEYCODE_DPAD_RIGHT)).isTrue()
+        verify(stack).dismissNotificationFromKey(last, true)
     }
 
     @Test

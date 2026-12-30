@@ -128,7 +128,7 @@ public class LockIconView extends FrameLayout implements Dumpable {
             parent.removeView(this);
             container.addView(this, new LayoutParams(MATCH_PARENT, MATCH_PARENT));
             container.setVisibility(VISIBLE);
-            setBackgroundResource(R.drawable.keyguard_dpad_button);
+            setBackgroundResource(R.drawable.keyguard_dpad_lock_button);
             setDefaultFocusHighlightEnabled(false);
             setFocusedByDefault(true);
         } else if (container == null && isDpadUnlock()) {
