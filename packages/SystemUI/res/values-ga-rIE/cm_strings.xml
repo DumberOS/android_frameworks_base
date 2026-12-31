@@ -84,4 +84,5 @@
     <string name="screenrecord_hevc_switch_label">Ionchódú HEVC</string>
     <string name="screenrecord_hevc_switch_summary">Bain úsáid as an ionchódóir HEVC níos éifeachtaí</string>
     <string name="battery_notification_channel_tv">Rabhadh ceallraí</string>
+    <string name="keyguard_touch_disabled_message">Díghlasáil an fón ar dtús chun ionchur tadhaill a úsáid</string>
 </resources>

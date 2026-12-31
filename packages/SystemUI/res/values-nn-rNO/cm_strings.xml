@@ -83,4 +83,5 @@
     <string name="screenrecord_hevc_switch_label">HEVC-koding</string>
     <string name="screenrecord_hevc_switch_summary">Bruk den meir effektive HEVC-kodaren</string>
     <string name="battery_notification_channel_tv">Batteriåtvaring</string>
+    <string name="keyguard_touch_disabled_message">Lås opp telefonen først for å bruke berøringsskjermen</string>
 </resources>

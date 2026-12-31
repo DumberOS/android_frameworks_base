@@ -64,4 +64,5 @@
     <string name="vpn_credentials_dialog_connect">Ceangail</string>
     <string name="accessibility_dpad_left">Cùrsair clì</string>
     <string name="accessibility_dpad_right">Cùrsair deas</string>
+    <string name="keyguard_touch_disabled_message">Dì-ghlasaich am fòn an-toiseach gus cuir-a-steach suathaidh a chleachdadh</string>
 </resources>

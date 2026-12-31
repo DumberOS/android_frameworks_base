@@ -23,6 +23,9 @@
     <!-- Open the selected lock-screen notification. -->
     <string name="keyguard_notification_open">Open</string>
 
+    <!-- Shown when the user touches the lock screen. -->
+    <string name="keyguard_touch_disabled_message">Unlock the phone first to use touch input</string>
+
     <!-- Content description for the status bar icon shown while calls are available over Wi-Fi. -->
     <string name="accessibility_status_bar_vowifi">Wi-Fi calling active</string>
 

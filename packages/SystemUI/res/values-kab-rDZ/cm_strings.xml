@@ -53,4 +53,5 @@
     <string name="vpn_credentials_dialog_connect">Qqen</string>
     <string name="accessibility_dpad_left">Taḥenaccaḍt tazelmadt</string>
     <string name="accessibility_dpad_right">Taḥenaccaḍt tayeffust</string>
+    <string name="keyguard_touch_disabled_message">Sefsex tuffra n tmacint qbel i useqdec n unekcum s ufeggag</string>
 </resources>

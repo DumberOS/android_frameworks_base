@@ -83,4 +83,5 @@
     <string name="screenrecord_hevc_switch_label">HEVC كودلاش</string>
     <string name="screenrecord_hevc_switch_summary">ئۈنۈمى تېخىمۇ يۇقىرى بولغان HEVC كودلىغۇچنى ئىشلىتىدۇ</string>
     <string name="battery_notification_channel_tv">توكدان ئاگاھلاندۇرۇش</string>
+    <string name="keyguard_touch_disabled_message">تېلېفوننى ئاۋۋال قۇلۇپتىن ئېچىڭ، ئاندىن سەزگۈ كىرگۈزۈشنى ئىشلىتىڭ</string>
 </resources>

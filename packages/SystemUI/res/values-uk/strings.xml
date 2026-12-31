@@ -1272,4 +1272,5 @@
     <string name="keyboard_backlight_value" msgid="7336398765584393538">"Рівень %1$d з %2$d"</string>
     <string name="home_controls_dream_label" msgid="6567105701292324257">"Автоматизація дому"</string>
     <string name="home_controls_dream_description" msgid="4644150952104035789">"Швидкий доступ до керування домом через заставку"</string>
+    <string name="keyguard_touch_disabled_message">Спочатку розблокуйте телефон, щоб використовувати сенсорне введення</string>
 </resources>

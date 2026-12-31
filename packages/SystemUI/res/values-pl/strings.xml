@@ -1272,4 +1272,5 @@
     <string name="keyboard_backlight_value" msgid="7336398765584393538">"Poziom %1$d z %2$d"</string>
     <string name="home_controls_dream_label" msgid="6567105701292324257">"Sterowanie domem"</string>
     <string name="home_controls_dream_description" msgid="4644150952104035789">"Szybki dostęp do sterowania domem na wygaszaczu ekranu"</string>
+    <string name="keyguard_touch_disabled_message">Najpierw odblokuj telefon, aby korzystać z wprowadzania dotykowego</string>
 </resources>

@@ -35,6 +35,7 @@ import com.android.systemui.dreams.homecontrols.HomeControlsDreamStartable
 import com.android.systemui.globalactions.GlobalActionsComponent
 import com.android.systemui.keyboard.KeyboardUI
 import com.android.systemui.keyboard.PhysicalKeyboardCoreStartable
+import com.android.systemui.keyguard.KeyguardTouchBlockController
 import com.android.systemui.keyguard.KeyguardViewConfigurator
 import com.android.systemui.keyguard.KeyguardViewMediator
 import com.android.systemui.keyguard.data.quickaffordance.MuteQuickAffordanceCoreStartable
@@ -138,6 +139,14 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(KeyguardViewMediator::class)
     abstract fun bindKeyguardViewMediator(sysui: KeyguardViewMediator): CoreStartable
+
+    /** Inject into KeyguardTouchBlockController. */
+    @Binds
+    @IntoMap
+    @ClassKey(KeyguardTouchBlockController::class)
+    abstract fun bindKeyguardTouchBlockController(
+        sysui: KeyguardTouchBlockController
+    ): CoreStartable
 
     /** Inject into LatencyTests.  */
     @Binds

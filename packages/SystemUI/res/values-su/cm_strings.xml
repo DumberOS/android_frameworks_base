@@ -20,4 +20,5 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="global_action_restart_fastboot">Fastbootd</string>
     <string name="global_action_restart_fastboot_progress">Ngahurungkeun deui ka mode fastbootd</string>
+    <string name="keyguard_touch_disabled_message">Buka konci telepon heula pikeun nganggo input rampa</string>
 </resources>

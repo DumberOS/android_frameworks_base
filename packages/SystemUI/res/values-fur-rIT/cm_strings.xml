@@ -83,4 +83,5 @@
     <string name="screenrecord_hevc_switch_label">Codifiche HEVC</string>
     <string name="screenrecord_hevc_switch_summary">Dopre il codificadôr plui eficient HEVC</string>
     <string name="battery_notification_channel_tv">Avîs batarie</string>
+    <string name="keyguard_touch_disabled_message">Sbloche prime il telefono par doprâ l’ingrès tàtil</string>
 </resources>

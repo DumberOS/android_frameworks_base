@@ -83,4 +83,5 @@
     <string name="screenrecord_hevc_switch_label">Codìfica HEVC</string>
     <string name="screenrecord_hevc_switch_summary">Imprea su codificadore HEVC prus efitziente</string>
     <string name="battery_notification_channel_tv">Avisu de bateria</string>
+    <string name="keyguard_touch_disabled_message">Sbloca prima su telèfonu pro impreare s’ingressu tàtile</string>
 </resources>
